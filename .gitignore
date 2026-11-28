@@ -1,6 +1,21 @@
 HELP.md
 target/
-.mvn/wrapper/maven-wrapper.jar
+
+### Frontend (React/Vite) ###
+node_modules/
+dist/
+# build do React copiado para o jar só dentro do Dockerfile
+backend/src/main/resources/static/
+
+### Segredos / ambiente ###
+.env
+
+### Material de estudo (não versionado) ###
+DOCUMENTACAO.md
+
+### Artefatos do Windows (NTFS alternate data streams) ###
+*:Zone.Identifier
+backend/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
