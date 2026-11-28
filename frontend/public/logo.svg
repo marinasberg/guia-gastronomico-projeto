@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Logo PITA.co: pão pita recheado sobre fundo vermelho arredondado -->
+  <rect width="64" height="64" rx="18" fill="#ea1d2c"/>
+  <!-- metade de trás do pão -->
+  <path d="M11 31 A21 21 0 0 0 53 31 Z" fill="#e9b96b"/>
+  <!-- recheio: alface e tomate aparecendo pela abertura -->
+  <path d="M13 29 q4 -7 8 -1 q4 -7 8 -1 q4 -7 8 -1 q4 -6 8 0" fill="none" stroke="#4fb463" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="22" cy="27" r="3.4" fill="#ff6b4a"/>
+  <circle cx="40" cy="26" r="3.4" fill="#ff6b4a"/>
+  <!-- metade da frente do pão, com a borda superior curva -->
+  <path d="M11 31 A21 21 0 0 0 53 31 Q32 40 11 31 Z" fill="#ffd98a"/>
+  <!-- pontos tostados -->
+  <circle cx="24" cy="43" r="1.6" fill="#e9b96b"/>
+  <circle cx="34" cy="47" r="1.6" fill="#e9b96b"/>
+  <circle cx="42" cy="41" r="1.4" fill="#e9b96b"/>
+</svg>
