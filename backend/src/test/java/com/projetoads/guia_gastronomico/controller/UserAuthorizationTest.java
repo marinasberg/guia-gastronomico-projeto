@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -39,8 +38,7 @@ class UserAuthorizationTest {
     @MockitoBean UserService userService;
 
     private String token(Role role) {
-        return "Bearer " + jwt.issue(new User(1L, "n", role.name().toLowerCase() + "@x.com", "h", role,
-                null, null, Instant.now())).token();
+        return "Bearer " + jwt.issue(new User(1L, "n", role.name().toLowerCase() + "@x.com", "h", role)).token();
     }
 
     @Test

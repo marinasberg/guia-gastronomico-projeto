@@ -4,22 +4,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.projetoads.guia_gastronomico.dao.UserDAO;
 import com.projetoads.guia_gastronomico.dto.ChangePasswordRequest;
-import com.projetoads.guia_gastronomico.dto.UpdateNameRequest;
 import com.projetoads.guia_gastronomico.dto.UserResponse;
-import com.projetoads.guia_gastronomico.exception.ApiException;
+import com.projetoads.guia_gastronomico.exception.BadRequestException;
+import com.projetoads.guia_gastronomico.exception.NotFoundException;
 import com.projetoads.guia_gastronomico.model.User;
-import com.projetoads.guia_gastronomico.repository.UserRepository;
 
 /** Regras do perfil do usuário logado: nome, senha e foto. */
 @Service
 public class ProfileService {
 
-    private final UserRepository users;
+    private final UserDAO userDAO;
     private final PasswordEncoder encoder;
 
-    public ProfileService(UserRepository users, PasswordEncoder encoder) {
-        this.users = users;
+    public ProfileService(UserDAO userDAO, PasswordEncoder encoder) {
+        this.userDAO = userDAO;
         this.encoder = encoder;
     }
 
@@ -27,34 +27,40 @@ public class ProfileService {
         return UserResponse.from(find(userId));
     }
 
-    public UserResponse updateName(Long userId, UpdateNameRequest req) {
+    public UserResponse updateName(Long userId, String name) {
         find(userId);
-        users.updateName(userId, req.name().trim());
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException("Informe o nome");
+        }
+        if (name.trim().length() > 100) {
+            throw new BadRequestException("Nome deve ter no máximo 100 caracteres");
+        }
+        userDAO.updateName(userId, name.trim());
         return get(userId);
     }
 
     /** Só troca se a senha atual conferir com o hash guardado. */
     public void changePassword(Long userId, ChangePasswordRequest req) {
         User user = find(userId);
-        if (!encoder.matches(req.currentPassword(), user.passwordHash())) {
-            throw ApiException.badRequest("Senha atual incorreta");
+        if (!encoder.matches(req.getCurrentPassword(), user.getPassword())) {
+            throw new BadRequestException("Senha atual incorreta");
         }
-        users.updatePassword(userId, encoder.encode(req.newPassword()));
+        userDAO.updatePassword(userId, encoder.encode(req.getNewPassword()));
     }
 
     public UserResponse updatePhoto(Long userId, MultipartFile photo) {
         find(userId);
         if (photo == null || photo.isEmpty()) {
-            throw ApiException.badRequest("Envie uma imagem");
+            throw new BadRequestException("Envie uma imagem");
         }
         ImageValidator.validate(photo);
-        users.updatePhoto(userId, ImageValidator.bytes(photo), photo.getContentType());
+        userDAO.updatePhoto(userId, ImageValidator.bytes(photo), photo.getContentType());
         return get(userId);
     }
 
     public UserResponse removePhoto(Long userId) {
         find(userId);
-        users.updatePhoto(userId, null, null);
+        userDAO.updatePhoto(userId, null, null);
         return get(userId);
     }
 
@@ -62,12 +68,16 @@ public class ProfileService {
     public User getWithPhoto(Long userId) {
         User user = find(userId);
         if (!user.hasPhoto()) {
-            throw ApiException.notFound("Usuário sem foto");
+            throw new NotFoundException("Usuário sem foto");
         }
         return user;
     }
 
     private User find(Long userId) {
-        return users.findById(userId).orElseThrow(() -> ApiException.notFound("Usuário não encontrado"));
+        User user = userDAO.findById(userId);
+        if (user == null) {
+            throw new NotFoundException("Usuário não encontrado");
+        }
+        return user;
     }
 }

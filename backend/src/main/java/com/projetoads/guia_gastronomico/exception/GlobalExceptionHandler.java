@@ -19,19 +19,19 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    /** Qualquer erro de negócio: o status já vem dentro da exceção. */
+    /** Qualquer erro de negócio: o status vem de getStatus(), que cada exceção filha define (polimorfismo). */
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ApiError> apiException(ApiException ex, HttpServletRequest req) {
         return build(ex.getStatus(), ex.getMessage(), req);
     }
 
-    /** Arquivo maior que o limite configurado em application.yaml. */
+    /** Arquivo maior que o limite configurado em application.properties. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> tooLarge(HttpServletRequest req) {
         return build(HttpStatus.PAYLOAD_TOO_LARGE, "Arquivo excede o tamanho máximo permitido", req);
     }
 
-    /** Falha nas anotações @NotBlank, @Size, @Email... dos DTOs. Lista campo a campo em details. */
+    /** Falha nas anotações @NotBlank, @Size, @Email... do model ou do DTO recebido. Lista campo a campo em details. */
     @ExceptionHandler(BindException.class)
     public ResponseEntity<ApiError> validation(BindException ex, HttpServletRequest req) {
         List<String> details = ex.getBindingResult().getFieldErrors().stream()

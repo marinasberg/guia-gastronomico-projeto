@@ -20,7 +20,7 @@ class JwtServiceTest {
 
     @Test
     void issueAndVerifyRoundTrip() {
-        User user = new User(42L, "Ana", "ana@x.com", "hash", Role.ADMIN, null, null, Instant.now());
+        User user = new User(42L, "Ana", "ana@x.com", "hash", Role.ADMIN);
 
         JwtService.IssuedToken issued = jwt.issue(user);
         AuthenticatedUser claims = jwt.verify(issued.token());
@@ -34,7 +34,7 @@ class JwtServiceTest {
 
     @Test
     void rejectsTokenSignedWithAnotherSecret() {
-        User user = new User(1L, "Bob", "bob@x.com", "hash", Role.USER, null, null, Instant.now());
+        User user = new User(1L, "Bob", "bob@x.com", "hash", Role.USER);
         String foreign = new JwtService("another-secret-another-secret-another-secret", 60).issue(user).token();
 
         assertThatThrownBy(() -> jwt.verify(foreign)).isInstanceOf(JWTVerificationException.class);
@@ -42,7 +42,7 @@ class JwtServiceTest {
 
     @Test
     void rejectsExpiredToken() {
-        User user = new User(1L, "Bob", "bob@x.com", "hash", Role.USER, null, null, Instant.now());
+        User user = new User(1L, "Bob", "bob@x.com", "hash", Role.USER);
         String expired = new JwtService(SECRET, -1).issue(user).token();
 
         assertThatThrownBy(() -> jwt.verify(expired)).isInstanceOf(JWTVerificationException.class);

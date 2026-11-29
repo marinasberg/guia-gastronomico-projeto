@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.projetoads.guia_gastronomico.dto.ReviewResponse;
+import com.projetoads.guia_gastronomico.model.Review;
 import com.projetoads.guia_gastronomico.model.ReviewPhoto;
 import com.projetoads.guia_gastronomico.security.CurrentUser;
 import com.projetoads.guia_gastronomico.service.ReviewService;
@@ -33,18 +33,18 @@ public class ReviewController {
     }
 
     @GetMapping("/restaurants/{restaurantId}/reviews")
-    public List<ReviewResponse> list(@PathVariable Long restaurantId) {
+    public List<Review> list(@PathVariable Long restaurantId) {
         return reviews.listByRestaurant(restaurantId);
     }
 
     /** multipart/form-data: stars (1–5), comment, photos (opcional, até 5 imagens). */
     @PostMapping(value = "/restaurants/{restaurantId}/reviews", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ReviewResponse> create(@PathVariable Long restaurantId,
+    public ResponseEntity<Review> create(@PathVariable Long restaurantId,
                                                  @RequestParam int stars,
                                                  @RequestParam(required = false) String comment,
                                                  @RequestParam(required = false) List<MultipartFile> photos) {
-        ReviewResponse created = reviews.create(restaurantId, CurrentUser.get(), stars, comment, photos);
-        return ResponseEntity.created(URI.create("/api/reviews/" + created.id())).body(created);
+        Review created = reviews.create(restaurantId, CurrentUser.get(), stars, comment, photos);
+        return ResponseEntity.created(URI.create("/api/reviews/" + created.getId())).body(created);
     }
 
     /** Dono da avaliação ou ADMIN (regra aplicada no ReviewService). */
@@ -58,8 +58,8 @@ public class ReviewController {
     public ResponseEntity<byte[]> photo(@PathVariable Long reviewId, @PathVariable Long photoId) {
         ReviewPhoto photo = reviews.getPhoto(reviewId, photoId);
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(photo.contentType()))
+                .contentType(MediaType.parseMediaType(photo.getContentType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(7)))
-                .body(photo.data());
+                .body(photo.getData());
     }
 }

@@ -3,6 +3,7 @@ package com.projetoads.guia_gastronomico.controller;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -11,7 +12,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -19,12 +19,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.projetoads.guia_gastronomico.config.SecurityConfig;
-import com.projetoads.guia_gastronomico.dto.RestaurantResponse;
+import com.projetoads.guia_gastronomico.model.Restaurant;
 import com.projetoads.guia_gastronomico.model.Role;
 import com.projetoads.guia_gastronomico.model.User;
 import com.projetoads.guia_gastronomico.security.JwtService;
@@ -48,7 +49,7 @@ class RestaurantAuthorizationTest {
 
     private String token(Role role) {
         return "Bearer " + jwt.issue(new User(role == Role.ADMIN ? 1L : 2L, "n", role.name().toLowerCase() + "@x.com",
-                "h", role, null, null, Instant.now())).token();
+                "h", role)).token();
     }
 
     @Test
@@ -74,8 +75,7 @@ class RestaurantAuthorizationTest {
 
     @Test
     void searchTermIsPassedToService() throws Exception {
-        when(restaurants.list("cantina")).thenReturn(List.of(
-                new RestaurantResponse(3L, "Cantina", null, null, null, null, Instant.now(), 4.5, 2)));
+        when(restaurants.list("cantina")).thenReturn(List.of(new Restaurant(3L, "Cantina", null, null, null)));
 
         mvc.perform(get("/api/restaurants").param("q", "cantina").header(HttpHeaders.AUTHORIZATION, token(Role.USER)))
                 .andExpect(status().isOk())
@@ -100,12 +100,24 @@ class RestaurantAuthorizationTest {
     @Test
     void adminCanCreateRestaurant() throws Exception {
         when(restaurants.create(any(), isNull(), anyLong())).thenReturn(
-                new RestaurantResponse(7L, "Cantina", null, "Rua 1", "Italiana", null, Instant.now(), 0.0, 0));
+                new Restaurant(7L, "Cantina", null, "Rua 1", "Italiana"));
 
         mvc.perform(multipart("/api/restaurants").param("name", "Cantina").param("address", "Rua 1")
                         .param("cuisine", "Italiana").header(HttpHeaders.AUTHORIZATION, token(Role.ADMIN)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(7));
+    }
+
+    /** O campo "photo" do formulário é um arquivo: não pode ser ligado ao byte[] do model. */
+    @Test
+    void adminCanCreateRestaurantWithPhotoFile() throws Exception {
+        when(restaurants.create(any(), notNull(), anyLong())).thenReturn(new Restaurant(8L, "Cantina", null, null, null));
+        var photo = new MockMultipartFile("photo", "c.png", "image/png", new byte[] {1, 2, 3});
+
+        mvc.perform(multipart("/api/restaurants").file(photo).param("name", "Cantina")
+                        .header(HttpHeaders.AUTHORIZATION, token(Role.ADMIN)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(8));
     }
 
     @Test

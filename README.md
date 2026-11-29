@@ -18,7 +18,7 @@ A **nota do restaurante é calculada pelo sistema** (média das avaliações) �
 
 O repositório é dividido em **`backend/`** (API REST) e **`frontend/`** (SPA):
 
-- **Backend**: Java 21 · Spring Boot 4.1 (Web MVC, Security, Validation) · **JDBC** via `JdbcTemplate` (SQL escrito à mão, sem ORM) · PostgreSQL 16 (fotos em `BYTEA`) · **JWT stateless** (HS256) · senhas com **BCrypt**
+- **Backend**: Java 21 · Spring Boot 4.1 (Web MVC, Security, Validation) · **JDBC puro** (`Connection`/`PreparedStatement`/`ResultSet`, SQL escrito à mão, sem ORM) · PostgreSQL 16 (fotos em `BYTEA`) · **JWT stateless** (HS256) · senhas com **BCrypt**
 - **Frontend**: React 18 + Vite · React Router · CSS próprio (sem framework de UI)
 - **Deploy**: Docker multi-stage (Node compila o React → Maven embute o build no jar → JRE) + Docker Compose. O Spring serve a SPA e a API na mesma porta.
 
@@ -174,19 +174,19 @@ As rotas acima existem só no navegador (React Router). O `SpaController` devolv
 
 ```
 backend/                                   API REST (Spring Boot)
-├── pom.xml · mvnw
+├── pom.xml · mvnw · HELP.md                 gerados pelo Spring Initializr
 └── src/main/java/com/projetoads/guia_gastronomico
     ├── GuiaGastronomicoApplication.java   ponto de entrada
     ├── config/        SecurityConfig, AdminSeeder
     ├── security/      JwtService, JwtAuthenticationFilter, AuthenticatedUser, CurrentUser
     ├── controller/    AuthController, ProfileController, UserController, RestaurantController, ReviewController, SpaController
     ├── service/       AuthService, ProfileService, UserService, RestaurantService, ReviewService, ImageValidator
-    ├── repository/    JDBC (JdbcTemplate + RowMapper): User, Restaurant, Review, ReviewPhoto
-    ├── model/         User, Role, Restaurant, Review, ReviewPhoto (records)
-    ├── dto/           Requests/Responses da API
-    └── exception/     ApiException (única), ApiError, GlobalExceptionHandler
+    ├── dao/           JDBC puro: BaseDAO (abstrata, código JDBC comum) + UserDAO, RestaurantDAO, ReviewDAO, ReviewPhotoDAO
+    ├── model/         User, Role, Restaurant, Review, ReviewPhoto (POJOs com getters/setters)
+    ├── dto/           Só o que não cabe no model: UserResponse (sem senha), AuthResponse (token), ChangePasswordRequest
+    └── exception/     ApiException (abstrata) + NotFound/BadRequest/Forbidden/Conflict/Unauthorized, ApiError, GlobalExceptionHandler
     src/main/resources
-    ├── application.yaml      Só referências a variáveis de ambiente (sem defaults)
+    ├── application.properties  Só referências a variáveis de ambiente (sem defaults)
     └── schema-postgres.sql   Criado/atualizado a cada subida (CREATE/ALTER ... IF NOT EXISTS)
 
 frontend/                                  SPA (React + Vite)

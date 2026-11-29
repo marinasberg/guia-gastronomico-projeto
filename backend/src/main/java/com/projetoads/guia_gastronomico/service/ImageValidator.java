@@ -5,7 +5,7 @@ import java.util.Set;
 
 import org.springframework.web.multipart.MultipartFile;
 
-import com.projetoads.guia_gastronomico.exception.ApiException;
+import com.projetoads.guia_gastronomico.exception.BadRequestException;
 
 /** Validação de upload de imagem, usada tanto para foto de restaurante quanto de avaliação. */
 final class ImageValidator {
@@ -18,10 +18,10 @@ final class ImageValidator {
     static void validate(MultipartFile f) {
         String type = f.getContentType();
         if (type == null || !ALLOWED_TYPES.contains(type.toLowerCase())) {
-            throw ApiException.badRequest("Formato de imagem não suportado (use JPEG, PNG ou WebP)");
+            throw new BadRequestException("Formato de imagem não suportado (use JPEG, PNG ou WebP)");
         }
         if (!looksLikeImage(f)) {
-            throw ApiException.badRequest("Arquivo não é uma imagem válida");
+            throw new BadRequestException("Arquivo não é uma imagem válida");
         }
     }
 
@@ -29,7 +29,7 @@ final class ImageValidator {
         try {
             return f.getBytes();
         } catch (IOException e) {
-            throw ApiException.badRequest("Não foi possível ler a imagem enviada");
+            throw new BadRequestException("Não foi possível ler a imagem enviada");
         }
     }
 
