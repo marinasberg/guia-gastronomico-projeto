@@ -8,7 +8,9 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.InitBinder;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,8 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.projetoads.guia_gastronomico.dto.RestaurantRequest;
-import com.projetoads.guia_gastronomico.dto.RestaurantResponse;
 import com.projetoads.guia_gastronomico.model.Restaurant;
 import com.projetoads.guia_gastronomico.security.CurrentUser;
 import com.projetoads.guia_gastronomico.service.RestaurantService;
@@ -38,17 +38,27 @@ public class RestaurantController {
     }
 
     /**
+     * Do formulário multipart só entram no Restaurant os campos de texto. O arquivo
+     * "photo" chega separado como MultipartFile (não pode ser convertido em byte[]
+     * pelo binder), e id/createdBy nunca vêm do cliente.
+     */
+    @InitBinder
+    void allowOnlyFormFields(WebDataBinder binder) {
+        binder.setAllowedFields("name", "description", "address", "cuisine");
+    }
+
+    /**
      * Lista todos ou pesquisa pelo nome.
      * GET /api/restaurants           → todos
      * GET /api/restaurants?q=cantina → só os que contêm "cantina" no nome
      */
     @GetMapping
-    public List<RestaurantResponse> list(@RequestParam(required = false) String q) {
+    public List<Restaurant> list(@RequestParam(required = false) String q) {
         return restaurants.list(q);
     }
 
     @GetMapping("/{id}")
-    public RestaurantResponse get(@PathVariable Long id) {
+    public Restaurant get(@PathVariable Long id) {
         return restaurants.get(id);
     }
 
@@ -57,26 +67,26 @@ public class RestaurantController {
     public ResponseEntity<byte[]> photo(@PathVariable Long id) {
         Restaurant r = restaurants.getWithPhoto(id);
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(r.photoContentType()))
+                .contentType(MediaType.parseMediaType(r.getPhotoContentType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofHours(1)))
-                .body(r.photo());
+                .body(r.getPhoto());
     }
 
     /** multipart/form-data: name, description, address, cuisine, photo (opcional). Só ADMIN. */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<RestaurantResponse> create(@Valid @ModelAttribute RestaurantRequest req,
-                                                     @RequestParam(required = false) MultipartFile photo) {
-        RestaurantResponse created = restaurants.create(req, photo, CurrentUser.get().id());
-        return ResponseEntity.created(URI.create("/api/restaurants/" + created.id())).body(created);
+    public ResponseEntity<Restaurant> create(@Valid @ModelAttribute Restaurant form,
+                                             @RequestParam(required = false) MultipartFile photo) {
+        Restaurant created = restaurants.create(form, photo, CurrentUser.get().id());
+        return ResponseEntity.created(URI.create("/api/restaurants/" + created.getId())).body(created);
     }
 
     /** Mesmos campos do create; removePhoto=true apaga a foto atual. Só ADMIN. */
     @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public RestaurantResponse update(@PathVariable Long id,
-                                     @Valid @ModelAttribute RestaurantRequest req,
-                                     @RequestParam(required = false) MultipartFile photo,
-                                     @RequestParam(defaultValue = "false") boolean removePhoto) {
-        return restaurants.update(id, req, photo, removePhoto);
+    public Restaurant update(@PathVariable Long id,
+                             @Valid @ModelAttribute Restaurant form,
+                             @RequestParam(required = false) MultipartFile photo,
+                             @RequestParam(defaultValue = "false") boolean removePhoto) {
+        return restaurants.update(id, form, photo, removePhoto);
     }
 
     /** Só ADMIN. */

@@ -45,9 +45,9 @@ public class JwtService {
         Instant now = Instant.now();
         Instant exp = now.plus(expiration);
         String token = JWT.create()
-                .withSubject(String.valueOf(user.id()))
-                .withClaim("email", user.email())
-                .withClaim("role", user.role().name())
+                .withSubject(String.valueOf(user.getId()))
+                .withClaim("email", user.getEmail())
+                .withClaim("role", user.getRole().name())
                 .withIssuedAt(now)
                 .withExpiresAt(exp)
                 .sign(algorithm);

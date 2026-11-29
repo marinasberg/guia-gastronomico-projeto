@@ -3,42 +3,19 @@ package com.projetoads.guia_gastronomico.exception;
 import org.springframework.http.HttpStatus;
 
 /**
- * Única exceção de negócio do projeto. Em vez de uma classe por situação
- * (NotFound, Forbidden, Conflict...), ela carrega o status HTTP que deve ser
- * devolvido. O GlobalExceptionHandler converte para JSON.
+ * CLASSE ABSTRATA pai de todas as exceções de negócio do projeto.
  *
- * Os métodos estáticos são atalhos para os casos mais comuns.
+ * Cada situação (não encontrado, proibido, conflito...) é uma classe FILHA que
+ * HERDA desta e sobrescreve getStatus() dizendo qual código HTTP devolver.
+ * O GlobalExceptionHandler captura só ApiException e chama getStatus(): por
+ * POLIMORFISMO, o método executado é o da classe filha que foi lançada.
  */
-public class ApiException extends RuntimeException {
+public abstract class ApiException extends RuntimeException {
 
-    private final HttpStatus status;
-
-    public ApiException(HttpStatus status, String message) {
+    protected ApiException(String message) {
         super(message);
-        this.status = status;
     }
 
-    public HttpStatus getStatus() {
-        return status;
-    }
-
-    public static ApiException notFound(String message) {
-        return new ApiException(HttpStatus.NOT_FOUND, message);
-    }
-
-    public static ApiException badRequest(String message) {
-        return new ApiException(HttpStatus.BAD_REQUEST, message);
-    }
-
-    public static ApiException forbidden(String message) {
-        return new ApiException(HttpStatus.FORBIDDEN, message);
-    }
-
-    public static ApiException conflict(String message) {
-        return new ApiException(HttpStatus.CONFLICT, message);
-    }
-
-    public static ApiException unauthorized(String message) {
-        return new ApiException(HttpStatus.UNAUTHORIZED, message);
-    }
+    /** Código HTTP que a resposta deve ter. Cada filha define o seu. */
+    public abstract HttpStatus getStatus();
 }

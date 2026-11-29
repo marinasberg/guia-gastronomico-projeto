@@ -1,86 +1,94 @@
 package com.projetoads.guia_gastronomico.service;
 
-import java.time.Instant;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.projetoads.guia_gastronomico.dto.RestaurantRequest;
-import com.projetoads.guia_gastronomico.dto.RestaurantResponse;
-import com.projetoads.guia_gastronomico.exception.ApiException;
+import com.projetoads.guia_gastronomico.dao.RestaurantDAO;
+import com.projetoads.guia_gastronomico.exception.NotFoundException;
 import com.projetoads.guia_gastronomico.model.Restaurant;
-import com.projetoads.guia_gastronomico.repository.RestaurantRepository;
 
 /** Regras de negócio de restaurantes. Só ADMIN chega nos métodos de escrita (ver SecurityConfig). */
 @Service
 public class RestaurantService {
 
-    private final RestaurantRepository restaurants;
+    private final RestaurantDAO restaurantDAO;
 
-    public RestaurantService(RestaurantRepository restaurants) {
-        this.restaurants = restaurants;
+    public RestaurantService(RestaurantDAO restaurantDAO) {
+        this.restaurantDAO = restaurantDAO;
     }
 
     /**
      * Listagem com pesquisa opcional. Sem termo usa findAll(); com termo usa a
      * versão sobrecarregada findAll(String), que filtra pelo nome.
      */
-    public List<RestaurantResponse> list(String search) {
+    public List<Restaurant> list(String search) {
         if (search == null || search.isBlank()) {
-            return restaurants.findAll();
+            return restaurantDAO.findAll();
         }
-        return restaurants.findAll(search.trim());
+        return restaurantDAO.findAll(search.trim());
     }
 
-    public RestaurantResponse get(Long id) {
-        return restaurants.findSummaryById(id)
-                .orElseThrow(() -> ApiException.notFound("Restaurante não encontrado"));
+    public Restaurant get(Long id) {
+        Restaurant r = restaurantDAO.findById(id);
+        if (r == null) {
+            throw new NotFoundException("Restaurante não encontrado");
+        }
+        return r;
     }
 
     /** A nota nunca é informada aqui: ela é derivada das avaliações no SQL de listagem. */
-    public RestaurantResponse create(RestaurantRequest req, MultipartFile photo, Long adminId) {
-        Restaurant restaurant = new Restaurant(null, req.name().trim(), blankToNull(req.description()),
-                blankToNull(req.address()), blankToNull(req.cuisine()), null, null, adminId, Instant.now());
+    public Restaurant create(Restaurant form, MultipartFile photo, Long adminId) {
+        Restaurant restaurant = new Restaurant(null, form.getName().trim(), blankToNull(form.getDescription()),
+                blankToNull(form.getAddress()), blankToNull(form.getCuisine()));
+        restaurant.setCreatedBy(adminId);
         if (hasFile(photo)) {
-            ImageValidator.validate(photo);
-            restaurant = restaurant.withPhoto(ImageValidator.bytes(photo), photo.getContentType());
+            restaurant.setPhoto(ImageValidator.read(photo));
+            restaurant.setPhotoContentType(photo.getContentType());
         }
-        Restaurant saved = restaurants.save(restaurant);
-        return get(saved.id());
+        restaurantDAO.insert(restaurant);
+        return get(restaurant.getId());
     }
 
     /** Sem novo arquivo a foto atual é mantida; com removePhoto=true ela é apagada. */
-    public RestaurantResponse update(Long id, RestaurantRequest req, MultipartFile photo, boolean removePhoto) {
-        Restaurant existing = restaurants.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Restaurante não encontrado"));
-        Restaurant updated = existing.withDetails(req.name().trim(), blankToNull(req.description()),
-                blankToNull(req.address()), blankToNull(req.cuisine()));
-        if (hasFile(photo)) {
-            ImageValidator.validate(photo);
-            updated = updated.withPhoto(ImageValidator.bytes(photo), photo.getContentType());
-        } else if (removePhoto) {
-            updated = updated.withPhoto(null, null);
+    public Restaurant update(Long id, Restaurant form, MultipartFile photo, boolean removePhoto) {
+        Restaurant existing = restaurantDAO.findWithPhoto(id);
+        if (existing == null) {
+            throw new NotFoundException("Restaurante não encontrado");
         }
-        restaurants.save(updated);
+        existing.setName(form.getName().trim());
+        existing.setDescription(blankToNull(form.getDescription()));
+        existing.setAddress(blankToNull(form.getAddress()));
+        existing.setCuisine(blankToNull(form.getCuisine()));
+        if (hasFile(photo)) {
+            existing.setPhoto(ImageValidator.read(photo));
+            existing.setPhotoContentType(photo.getContentType());
+        } else if (removePhoto) {
+            existing.setPhoto(null);
+            existing.setPhotoContentType(null);
+        }
+        restaurantDAO.update(existing);
         return get(id);
     }
 
     /** Usado pelo endpoint que serve a imagem. */
     public Restaurant getWithPhoto(Long id) {
-        Restaurant r = restaurants.findById(id)
-                .orElseThrow(() -> ApiException.notFound("Restaurante não encontrado"));
+        Restaurant r = restaurantDAO.findWithPhoto(id);
+        if (r == null) {
+            throw new NotFoundException("Restaurante não encontrado");
+        }
         if (!r.hasPhoto()) {
-            throw ApiException.notFound("Restaurante sem foto");
+            throw new NotFoundException("Restaurante sem foto");
         }
         return r;
     }
 
     public void delete(Long id) {
-        if (!restaurants.existsById(id)) {
-            throw ApiException.notFound("Restaurante não encontrado");
+        if (!restaurantDAO.existsById(id)) {
+            throw new NotFoundException("Restaurante não encontrado");
         }
-        restaurants.deleteById(id);
+        restaurantDAO.deleteById(id);
     }
 
     private static boolean hasFile(MultipartFile f) {

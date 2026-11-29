@@ -3,7 +3,7 @@ package com.projetoads.guia_gastronomico.security;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-import com.projetoads.guia_gastronomico.exception.ApiException;
+import com.projetoads.guia_gastronomico.exception.UnauthorizedException;
 
 /** Atalho para pegar o usuário logado (colocado no contexto pelo JwtAuthenticationFilter). */
 public final class CurrentUser {
@@ -16,6 +16,6 @@ public final class CurrentUser {
         if (auth != null && auth.getPrincipal() instanceof AuthenticatedUser user) {
             return user;
         }
-        throw ApiException.unauthorized("Usuário não autenticado");
+        throw new UnauthorizedException("Usuário não autenticado");
     }
 }

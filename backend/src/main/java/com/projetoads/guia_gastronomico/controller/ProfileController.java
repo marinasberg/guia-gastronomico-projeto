@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.projetoads.guia_gastronomico.dto.ChangePasswordRequest;
-import com.projetoads.guia_gastronomico.dto.UpdateNameRequest;
 import com.projetoads.guia_gastronomico.dto.UserResponse;
 import com.projetoads.guia_gastronomico.model.User;
 import com.projetoads.guia_gastronomico.security.CurrentUser;
@@ -43,9 +42,10 @@ public class ProfileController {
         return profile.get(CurrentUser.get().id());
     }
 
+    /** Corpo JSON: { "name": "..." }. Só o nome é lido do objeto. */
     @PutMapping("/profile/name")
-    public UserResponse updateName(@Valid @RequestBody UpdateNameRequest req) {
-        return profile.updateName(CurrentUser.get().id(), req);
+    public UserResponse updateName(@RequestBody User body) {
+        return profile.updateName(CurrentUser.get().id(), body.getName());
     }
 
     @PutMapping("/profile/password")
@@ -70,8 +70,8 @@ public class ProfileController {
     public ResponseEntity<byte[]> photo(@PathVariable Long id) {
         User u = profile.getWithPhoto(id);
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(u.photoContentType()))
+                .contentType(MediaType.parseMediaType(u.getPhotoContentType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(10)))
-                .body(u.photo());
+                .body(u.getPhoto());
     }
 }
