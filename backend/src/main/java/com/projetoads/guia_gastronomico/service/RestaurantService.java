@@ -44,8 +44,7 @@ public class RestaurantService {
                 blankToNull(form.getAddress()), blankToNull(form.getCuisine()));
         restaurant.setCreatedBy(adminId);
         if (hasFile(photo)) {
-            ImageValidator.validate(photo);
-            restaurant.setPhoto(ImageValidator.bytes(photo));
+            restaurant.setPhoto(ImageValidator.read(photo));
             restaurant.setPhotoContentType(photo.getContentType());
         }
         restaurantDAO.insert(restaurant);
@@ -63,8 +62,7 @@ public class RestaurantService {
         existing.setAddress(blankToNull(form.getAddress()));
         existing.setCuisine(blankToNull(form.getCuisine()));
         if (hasFile(photo)) {
-            ImageValidator.validate(photo);
-            existing.setPhoto(ImageValidator.bytes(photo));
+            existing.setPhoto(ImageValidator.read(photo));
             existing.setPhotoContentType(photo.getContentType());
         } else if (removePhoto) {
             existing.setPhoto(null);

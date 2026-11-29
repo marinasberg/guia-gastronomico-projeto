@@ -76,16 +76,19 @@ public class ReviewService {
         if (validFiles.size() > MAX_PHOTOS) {
             throw new BadRequestException("Máximo de " + MAX_PHOTOS + " fotos por avaliação");
         }
+        // Lê e valida todas as fotos antes de gravar: se uma for inválida, nada vai para o banco
+        List<byte[]> photoBytes = new ArrayList<>();
         for (MultipartFile f : validFiles) {
-            ImageValidator.validate(f);
+            photoBytes.add(ImageValidator.read(f));
         }
 
         String cleanComment = (comment == null || comment.isBlank()) ? null : comment.trim();
         Review review = reviewDAO.insert(new Review(null, restaurantId, user.id(), stars, cleanComment));
 
-        for (MultipartFile f : validFiles) {
+        for (int i = 0; i < validFiles.size(); i++) {
+            MultipartFile f = validFiles.get(i);
             photoDAO.insert(new ReviewPhoto(null, review.getId(), f.getContentType(), (int) f.getSize(),
-                    ImageValidator.bytes(f)));
+                    photoBytes.get(i)));
         }
 
         Review created = reviewDAO.findById(review.getId());

@@ -53,8 +53,7 @@ public class ProfileService {
         if (photo == null || photo.isEmpty()) {
             throw new BadRequestException("Envie uma imagem");
         }
-        ImageValidator.validate(photo);
-        userDAO.updatePhoto(userId, ImageValidator.bytes(photo), photo.getContentType());
+        userDAO.updatePhoto(userId, ImageValidator.read(photo), photo.getContentType());
         return get(userId);
     }
 
